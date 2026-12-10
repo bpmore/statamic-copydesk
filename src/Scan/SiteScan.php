@@ -265,7 +265,7 @@ final class SiteScan
      */
     private function scan(Entry $entry, string $locale, string $site): ?EntryResult
     {
-        $report = $this->analyzer->analyze($entry->blueprint(), $entry->data()->all(), $locale, $site);
+        $report = $this->analyzer->analyze($entry->blueprint(), Analyzer::entryValues($entry), $locale, $site);
         $band = $report->band();
         $findings = $report->findings;
 

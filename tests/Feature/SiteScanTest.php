@@ -62,6 +62,18 @@ it('grades every published page of the site, and only those', function () {
     expect($report->entries[0]->editUrl)->toContain('/cp/collections/');
 });
 
+it('grades the prose a published localization inherits', function () {
+    $origin = Entry::make()->collection('pages')->locale('default')->slug('origin')->published(true)
+        ->data(['title' => 'Origin', 'content' => bard(EASY)]);
+    $origin->save();
+    Entry::make()->collection('pages')->locale('other')->slug('translated')->published(true)
+        ->origin($origin)->data(['title' => 'Localized'])->save();
+
+    $report = app(SiteScan::class)->run('other');
+
+    expect(array_map(fn ($entry) => $entry->title, $report->entries))->toBe(['Localized']);
+});
+
 it('spreads the pages across the bands, every band between the lowest and highest, against the target', function () {
     published('Easy', EASY);
     published('Also easy', EASY, 'news');

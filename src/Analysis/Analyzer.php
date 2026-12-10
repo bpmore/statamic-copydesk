@@ -23,6 +23,7 @@ use Bpmore\ReadabilityCore\Text\Document;
 use Bpmore\ReadabilityCore\Text\EnglishSegmenter;
 use Bpmore\ReadabilityCore\Text\EnglishSyllableCounter;
 use Bpmore\ReadabilityCore\Text\Origin;
+use Statamic\Contracts\Entries\Entry;
 use Statamic\Fields\Blueprint;
 
 /**
@@ -57,6 +58,27 @@ class Analyzer
         private readonly Settings $settings,
         private readonly HouseRules $house,
     ) {}
+
+    /**
+     * Read stored values in the same nearest-first order as the entry's origins.
+     * An explicit empty override wins, and ignores stay with the entry that chose them.
+     *
+     * @return array<string, mixed>
+     */
+    public static function entryValues(Entry $entry): array
+    {
+        $values = $entry->data()->all();
+        $seen = [(string) $entry->id() => true];
+        $origin = $entry->origin();
+
+        while ($origin !== null && ! isset($seen[(string) $origin->id()])) {
+            $seen[(string) $origin->id()] = true;
+            $values += $origin->data()->except(Fingerprint::FIELD)->all();
+            $origin = $origin->origin();
+        }
+
+        return $values;
+    }
 
     /**
      * @param  array<string, mixed>  $values  the form's values, processed through the blueprint

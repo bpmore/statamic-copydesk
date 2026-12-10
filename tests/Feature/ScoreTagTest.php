@@ -35,6 +35,27 @@ it('prints the band for the current page, and nothing else', function () {
     expect(render('{{ copydesk:score }}', ['id' => $entry->id()]))->toMatch('/^Grade \d+–\d+$/');
 });
 
+it('grades inherited prose and refreshes the grade when the origin changes', function () {
+    Site::setSites([
+        'default' => ['name' => 'Main', 'locale' => 'en_US', 'url' => '/'],
+        'other' => ['name' => 'Other', 'locale' => 'en_US', 'url' => '/other/'],
+    ]);
+    Collection::findByHandle('pages')->sites(['default', 'other'])->save();
+    $origin = entryWith(EASY, 'origin');
+    $localization = Entry::make()->collection('pages')->locale('other')->slug('translated')->published(true)
+        ->origin($origin)->data(['title' => 'Localized']);
+    $localization->save();
+    $context = ['id' => $localization->id()];
+
+    $originalBand = render('{{ copydesk:score }}', ['id' => $origin->id()]);
+    expect($originalBand)->not->toBe('')->not->toBe('Grade 17+');
+    expect(render('{{ copydesk:score }}', $context))->toBe($originalBand);
+
+    $origin->set('content', bard(HARD))->save();
+
+    expect(render('{{ copydesk:score }}', $context))->toBe('Grade 17+');
+});
+
 it('hands a pair the parts, and says whether it graded', function () {
     $entry = entryWith(HARD);
 
