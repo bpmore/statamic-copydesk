@@ -89,6 +89,21 @@ it('does not check a draft', function () {
     expect(refusal(fn () => page(bard(sixtyWords()), published: false)->save()))->toBeNull();
 });
 
+it('checks inherited prose when publishing a localization and respects an empty override', function () {
+    Site::setSites([
+        'default' => ['name' => 'Main', 'locale' => 'en_US', 'url' => '/'],
+        'other' => ['name' => 'Other', 'locale' => 'en_US', 'url' => '/other/'],
+    ]);
+    Collection::findByHandle('pages')->sites(['default', 'other'])->save();
+    $origin = page(bard(sixtyWords()), published: false);
+    $origin->save();
+    $localization = Entry::make()->collection('pages')->locale('other')->slug('p')
+        ->origin($origin)->published(true)->data(['title' => 'Localized']);
+
+    expect(refusal(fn () => $localization->save()))->not->toBeNull();
+    expect(refusal(fn () => $localization->set('content', [])->save()))->toBeNull();
+});
+
 it('leaves a collection the site did not name alone', function () {
     expect(refusal(fn () => page(sixtyWords(), collection: 'notes')->save()))->toBeNull();
 });

@@ -52,8 +52,14 @@ class Copydesk extends Tags
         // The site's language is in the key: a site that changes it must not
         // keep grades from when it was English.
         $key = 'copydesk.score.'.$entry->id().'.'.($entry->lastModified()?->getTimestamp() ?? 0).'.'.$entry->site()->locale();
+        $values = Analyzer::entryValues($entry);
 
-        return Cache::remember($key, 86400, function () use ($entry): array {
+        // An origin can change without touching the localization's timestamp.
+        if ($entry->hasOrigin()) {
+            $key .= '.'.hash('sha256', serialize($values));
+        }
+
+        return Cache::remember($key, 86400, function () use ($entry, $values): array {
             $settings = app(Settings::class);
 
             if (! $settings->enabled()) {
@@ -62,7 +68,7 @@ class Copydesk extends Tags
 
             $report = app(Analyzer::class)->analyze(
                 $entry->blueprint(),
-                $entry->data()->all(),
+                $values,
                 (string) $entry->site()->locale(),
                 (string) $entry->site()->handle(),
             );

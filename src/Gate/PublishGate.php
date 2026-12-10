@@ -64,7 +64,7 @@ final class PublishGate
         }
 
         try {
-            $report = $this->analyzer->analyze($entry->blueprint(), $entry->data()->all(), (string) $entry->site()->locale(), (string) $entry->site()->handle());
+            $report = $this->analyzer->analyze($entry->blueprint(), Analyzer::entryValues($entry), (string) $entry->site()->locale(), (string) $entry->site()->handle());
         } catch (Throwable $e) {
             return GateResult::couldNotCheck($e->getMessage());
         }
